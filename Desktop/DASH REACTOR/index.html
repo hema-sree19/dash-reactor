@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dash Reactor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>DASH REACTOR</h1>
+
+        <div class="hud">
+            <span>Score: <b id="score">0</b></span>
+            <span>Energy: <b id="energy">100</b></span>
+            <span>Time: <b id="timer">0</b></span>
+        </div>
+
+        <canvas id="gameCanvas" width="900" height="500"></canvas>
+
+        <div class="controls">
+            <p>A / D or Arrow Keys - Move</p>
+            <p>SPACE - Jump | SHIFT - Dash</p>
+            <p>R - Restart</p>
+        </div>
+
+        <button id="startBtn">START GAME</button>
+        <button id="restartBtn">RESTART</button>
+
+        <p id="message">Collect energy cells and reach the exit!</p>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
