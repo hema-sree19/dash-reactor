@@ -1,36 +1,45 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dash Reactor</title>
+    <title>Dash Reactor - Robot Edition</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
     <div class="game-container">
-        <h1>DASH REACTOR</h1>
+
+        <h1>⚡ DASH REACTOR ⚡</h1>
+        <p class="subtitle">FUTURISTIC ROBOT CHALLENGE</p>
 
         <div class="hud">
-            <span>Score: <b id="score">0</b></span>
-            <span>Energy: <b id="energy">100</b></span>
-            <span>Time: <b id="timer">0</b></span>
+            <span>LEVEL: <b id="level">1</b></span>
+            <span>SCORE: <b id="score">0</b></span>
+            <span>ENERGY: <b id="energy">100</b></span>
+            <span>TIME: <b id="timer">0</b></span>
         </div>
+
+        <div class="difficulty">DIFFICULTY: HARD</div>
 
         <canvas id="gameCanvas" width="900" height="500"></canvas>
 
         <div class="controls">
-            <p>A / D or Arrow Keys - Move</p>
-            <p>SPACE - Jump | SHIFT - Dash</p>
-            <p>R - Restart</p>
+            <p>⬅ LEFT &nbsp; ➡ RIGHT &nbsp; ⬆ JUMP &nbsp; ⬇ QUICK FALL</p>
+            <p>SHIFT - DASH &nbsp; | &nbsp; R - RESTART</p>
         </div>
 
-        <button id="startBtn">START GAME</button>
-        <button id="restartBtn">RESTART</button>
+        <div class="buttons">
+            <button id="startBtn">START GAME</button>
+            <button id="restartBtn">RESTART</button>
+        </div>
 
-        <p id="message">Collect energy cells and reach the exit!</p>
+        <p id="message">Ready to activate the reactor?</p>
+
     </div>
 
     <script src="game.js"></script>
+
 </body>
 </html>

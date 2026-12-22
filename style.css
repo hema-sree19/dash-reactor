@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -5,70 +6,126 @@
 }
 
 body {
-    background: #080d1b;
-    color: white;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background:
+        radial-gradient(circle at top, #172b55, #050914 75%);
     font-family: Arial, sans-serif;
-    text-align: center;
+    color: white;
 }
 
 .game-container {
     width: 95%;
-    max-width: 950px;
-    margin: 25px auto;
+    max-width: 1000px;
+    text-align: center;
     padding: 20px;
-    background: #14213d;
-    border-radius: 15px;
+    border: 2px solid #00eaff;
+    border-radius: 18px;
+    background: rgba(5, 15, 35, 0.95);
+    box-shadow: 0 0 30px #007bff66;
 }
 
 h1 {
-    color: #00f5ff;
-    margin-bottom: 20px;
-    letter-spacing: 3px;
+    color: #00eaff;
+    font-size: 36px;
+    letter-spacing: 5px;
+    text-shadow: 0 0 15px #00eaff;
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: #a4caff;
+    letter-spacing: 4px;
+    margin-bottom: 18px;
 }
 
 .hud {
     display: flex;
     justify-content: space-around;
-    padding: 15px;
-    background: #091426;
-    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px;
+    background: #10254a;
+    border: 1px solid #00eaff;
     border-radius: 10px;
+    margin-bottom: 12px;
 }
 
 .hud span {
-    font-size: 17px;
+    color: #b8dfff;
+    font-size: 15px;
+}
+
+.hud b {
+    color: #35ffb2;
+}
+
+.difficulty {
+    color: #ff526d;
+    font-weight: bold;
+    letter-spacing: 3px;
+    margin: 12px;
 }
 
 canvas {
+    display: block;
     width: 100%;
-    background: #071426;
+    max-width: 900px;
+    margin: auto;
     border: 2px solid #00eaff;
     border-radius: 10px;
+    background: #08152e;
+    box-shadow: 0 0 20px #00eaff55;
 }
 
 .controls {
-    margin: 15px;
-    line-height: 1.8;
-    color: #b8c9e8;
+    margin: 15px 0;
+    line-height: 2;
+    color: #b9dfff;
+    font-size: 14px;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
 }
 
 button {
-    padding: 12px 25px;
-    margin: 8px;
+    padding: 12px 30px;
     border: none;
     border-radius: 8px;
-    background: #00eaff;
-    color: #06121e;
+    background: linear-gradient(90deg, #007bff, #00eaff);
+    color: #04152d;
     font-weight: bold;
     cursor: pointer;
+    transition: 0.3s;
 }
 
 button:hover {
-    background: #7affd2;
+    transform: scale(1.07);
+    box-shadow: 0 0 18px #00eaff;
 }
 
 #message {
-    margin: 15px;
-    color: #7affd2;
+    color: #35ffb2;
+    margin-top: 15px;
     font-weight: bold;
+}
+
+@media (max-width: 600px) {
+    h1 {
+        font-size: 24px;
+    }
+
+    .hud span {
+        font-size: 12px;
+    }
+
+    .controls {
+        font-size: 11px;
+    }
 }

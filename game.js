@@ -1,423 +1,759 @@
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const scoreText = document.getElementById("score");
-const energyText = document.getElementById("energy");
-const timerText = document.getElementById("timer");
+const scoreDisplay = document.getElementById("score");
+const energyDisplay = document.getElementById("energy");
+const timerDisplay = document.getElementById("timer");
+const levelDisplay = document.getElementById("level");
+
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
 const message = document.getElementById("message");
 
+let level = 1;
 let score = 0;
 let energy = 100;
 let time = 0;
-let level = 1;
-let running = false;
+let lives = 3;
+
+let gameRunning = false;
+let gameWon = false;
 let gameOver = false;
-let timerInterval;
 
 const keys = {};
 
 const player = {
     x: 50,
-    y: 400,
+    y: 410,
     width: 30,
     height: 40,
-    speed: 5,
+    speed: 4.5,
     velocityY: 0,
     jumping: false,
-    dashCooldown: false
+    dashCooldown: 0,
+    facing: 1
 };
+
+const gravity = 0.45;
+const jumpPower = -14;
+const dashCost = 15;
 
 let platforms = [];
 let cells = [];
 let hazards = [];
 let switches = [];
-let exit = {};
 
-function loadLevel(n) {
+let exit = {
+    x: 830,
+    y: 405,
+    width: 45,
+    height: 60
+};
 
-    level = n;
+const stars = [];
+
+for (let i = 0; i < 65; i++) {
+    stars.push({
+        x: (i * 137) % 900,
+        y: (i * 79) % 440,
+        size: (i % 3) + 1
+    });
+}
+
+// LEVEL SETUP
+function loadLevel(number) {
+
+    level = number;
 
     player.x = 50;
-    player.y = 400;
+    player.y = 410;
     player.velocityY = 0;
+    player.jumping = false;
+    player.dashCooldown = 0;
 
     energy = 100;
+    time = 0;
 
-    if (level === 1) {
+    if (number === 1) {
 
         platforms = [
-            {x: 0, y: 460, w: 900, h: 40},
-            {x: 180, y: 370, w: 140, h: 15},
-            {x: 400, y: 300, w: 140, h: 15},
-            {x: 620, y: 370, w: 140, h: 15}
+            { x: 0, y: 465, width: 900, height: 35 },
+            { x: 150, y: 390, width: 170, height: 15 },
+            { x: 370, y: 325, width: 170, height: 15 },
+            { x: 610, y: 390, width: 180, height: 15 }
         ];
 
         cells = [
-            {x: 220, y: 335},
-            {x: 440, y: 265},
-            {x: 670, y: 335},
-            {x: 820, y: 420}
+            { x: 210, y: 350, collected: false },
+            { x: 430, y: 285, collected: false },
+            { x: 680, y: 350, collected: false }
         ];
 
         hazards = [
-            {x: 340, y: 445, w: 45, h: 15},
-            {x: 550, y: 445, w: 45, h: 15}
+            {
+                x: 390, y: 445,
+                width: 35, height: 20,
+                baseX: 390,
+                range: 35,
+                speed: 0.8,
+                phase: 0
+            }
         ];
 
         switches = [];
 
-        exit = {x: 830, y: 400, w: 40, h: 60};
-
     } else {
 
         platforms = [
-            {x: 0, y: 460, w: 900, h: 40},
-            {x: 120, y: 370, w: 120, h: 15},
-            {x: 320, y: 300, w: 120, h: 15},
-            {x: 530, y: 370, w: 120, h: 15},
-            {x: 730, y: 300, w: 150, h: 15}
+            { x: 0, y: 465, width: 900, height: 35 },
+            { x: 120, y: 390, width: 180, height: 15 },
+            { x: 350, y: 320, width: 190, height: 15 },
+            { x: 620, y: 390, width: 180, height: 15 }
         ];
 
         cells = [
-            {x: 160, y: 335},
-            {x: 360, y: 265},
-            {x: 570, y: 335},
-            {x: 780, y: 265},
-            {x: 450, y: 420}
+            { x: 180, y: 350, collected: false },
+            { x: 420, y: 280, collected: false },
+            { x: 680, y: 350, collected: false },
+            { x: 800, y: 435, collected: false }
         ];
 
         hazards = [
-            {x: 250, y: 445, w: 50, h: 15},
-            {x: 460, y: 445, w: 50, h: 15},
-            {x: 670, y: 445, w: 50, h: 15}
+            {
+                x: 320, y: 445,
+                width: 35, height: 20,
+                baseX: 320,
+                range: 45,
+                speed: 1,
+                phase: 0
+            },
+            {
+                x: 570, y: 445,
+                width: 35, height: 20,
+                baseX: 570,
+                range: 40,
+                speed: 0.8,
+                phase: 2
+            }
         ];
 
         switches = [
-            {x: 350, y: 260, active: false},
-            {x: 780, y: 260, active: false}
+            { x: 260, y: 435, active: false },
+            { x: 700, y: 435, active: false }
         ];
-
-        exit = {x: 830, y: 400, w: 40, h: 60};
     }
 
-    updateHUD();
+    exit = {
+        x: 830,
+        y: 405,
+        width: 45,
+        height: 60
+    };
+
+    gameRunning = true;
+    gameWon = false;
+    gameOver = false;
+
+    levelDisplay.textContent = level;
+    message.textContent =
+        number === 1
+        ? "Level 1: Collect crystals and reach the reactor door!"
+        : "Level 2: Activate both switches and escape!";
 }
 
-function updateHUD() {
-    scoreText.textContent = score;
-    energyText.textContent = energy;
-    timerText.textContent = time;
-}
-
+// COLLISION
 function collision(a, b) {
-    return a.x < b.x + b.w &&
-           a.x + a.width > b.x &&
-           a.y < b.y + b.h &&
-           a.y + a.height > b.y;
+
+    return (
+        a.x < b.x + b.width &&
+        a.x + a.width > b.x &&
+        a.y < b.y + b.height &&
+        a.y + a.height > b.y
+    );
 }
 
-function jump() {
-    if (player.y + player.height >= 460 && running) {
-        player.velocityY = -14;
+// RESPAWN
+function respawn() {
+
+    lives--;
+
+    if (lives <= 0) {
+        gameOver = true;
+        gameRunning = false;
+        message.textContent = "GAME OVER! Press R to try again.";
+        return;
     }
+
+    player.x = 50;
+    player.y = 410;
+    player.velocityY = 0;
+    player.jumping = false;
+
+    energy = Math.max(50, energy);
 }
 
-function dash() {
-    if (energy >= 25 && !player.dashCooldown && running) {
-
-        energy -= 25;
-
-        player.x += keys.ArrowLeft || keys.a ? -130 : 130;
-
-        player.x = Math.max(0, Math.min(870, player.x));
-
-        player.dashCooldown = true;
-
-        setTimeout(() => {
-            player.dashCooldown = false;
-        }, 400);
-
-        updateHUD();
-    }
-}
-
+// UPDATE GAME
 function update() {
 
-    if (!running || gameOver) return;
+    if (!gameRunning || gameWon || gameOver) return;
 
-    if (keys.ArrowLeft || keys.a) {
-        player.x -= player.speed;
-    }
+    time += 1 / 60;
 
-    if (keys.ArrowRight || keys.d) {
+    // LEFT AND RIGHT MOVEMENT
+    if (keys["arrowright"]) {
         player.x += player.speed;
+        player.facing = 1;
     }
 
-    player.x = Math.max(0, Math.min(870, player.x));
+    if (keys["arrowleft"]) {
+        player.x -= player.speed;
+        player.facing = -1;
+    }
 
-    player.velocityY += 0.6;
+    player.x = Math.max(
+        0,
+        Math.min(canvas.width - player.width, player.x)
+    );
+
+    // GRAVITY AND JUMP
+    const previousBottom = player.y + player.height;
+
+    player.velocityY += gravity;
+
+    if (keys["arrowdown"] && player.velocityY > 0) {
+        player.velocityY += 0.35;
+    }
+
+    player.velocityY = Math.min(player.velocityY, 12);
     player.y += player.velocityY;
 
-    let grounded = false;
+    player.jumping = true;
 
-    platforms.forEach(p => {
+    // PLATFORM COLLISION
+    for (const platform of platforms) {
 
         if (
-            player.x + player.width > p.x &&
-            player.x < p.x + p.w &&
-            player.y + player.height >= p.y &&
-            player.y + player.height <= p.y + 20 &&
-            player.velocityY >= 0
+            player.velocityY >= 0 &&
+            previousBottom <= platform.y &&
+            player.y + player.height >= platform.y &&
+            player.x + player.width > platform.x &&
+            player.x < platform.x + platform.width
         ) {
-            player.y = p.y - player.height;
+
+            player.y = platform.y - player.height;
             player.velocityY = 0;
-            grounded = true;
+            player.jumping = false;
         }
-
-    });
-
-    if (player.y > 500) {
-        resetPlayer();
     }
 
-    cells = cells.filter(cell => {
+    // FALLING
+    if (player.y > canvas.height) {
+        respawn();
+    }
 
-        let hit =
-            player.x < cell.x + 12 &&
-            player.x + player.width > cell.x - 12 &&
-            player.y < cell.y + 12 &&
-            player.y + player.height > cell.y - 12;
+    if (!gameRunning) return;
 
-        if (hit) {
-            energy = Math.min(100, energy + 35);
+    // ENERGY COLLECTION
+    for (const cell of cells) {
+
+        if (
+            !cell.collected &&
+            collision(player, {
+                x: cell.x,
+                y: cell.y,
+                width: 20,
+                height: 20
+            })
+        ) {
+
+            cell.collected = true;
+            energy = Math.min(100, energy + 40);
             score += 100;
-            updateHUD();
-            return false;
         }
+    }
 
-        return true;
-    });
+    // ENERGY RECHARGE
+    energy = Math.min(100, energy + 0.15);
 
-    hazards.forEach(h => {
+    // MOVING LASERS
+    for (const hazard of hazards) {
 
-        if (collision(player, {
-            x: h.x,
-            y: h.y,
-            width: h.w,
-            height: h.h
-        })) {
-            resetPlayer();
+        hazard.x =
+            hazard.baseX +
+            Math.sin(time * hazard.speed + hazard.phase)
+            * hazard.range;
+
+        if (collision(player, hazard)) {
+            respawn();
         }
+    }
 
-    });
+    if (!gameRunning) return;
 
-    switches.forEach(s => {
+    // SWITCHES
+    for (const sw of switches) {
 
-        if (!s.active && collision(player, {
-            x: s.x,
-            y: s.y,
-            width: 25,
-            height: 30
-        })) {
-            s.active = true;
-            score += 150;
-            updateHUD();
+        if (
+            collision(player, {
+                x: sw.x,
+                y: sw.y,
+                width: 30,
+                height: 30
+            })
+        ) {
+            sw.active = true;
         }
+    }
 
-    });
-
-    let switchesReady = switches.every(s => s.active);
+    // EXIT CHECK
+    const allSwitchesActive =
+        switches.every(sw => sw.active);
 
     if (
-        collision(player, {
-            x: exit.x,
-            y: exit.y,
-            width: exit.w,
-            height: exit.h
-        }) &&
-        switchesReady
+        collision(player, exit) &&
+        (level === 1 || allSwitchesActive)
     ) {
-        completeLevel();
+
+        if (level === 1) {
+
+            score += 300;
+            loadLevel(2);
+
+            message.textContent =
+                "LEVEL 1 COMPLETE! Welcome to Level 2!";
+
+        } else {
+
+            score += 500;
+            gameWon = true;
+            gameRunning = false;
+
+            message.textContent =
+                "Congratulations! Reactor successfully activated!";
+        }
     }
 
-    updateHUD();
+    // HUD
+    scoreDisplay.textContent = score;
+    energyDisplay.textContent = Math.floor(energy);
+    timerDisplay.textContent = Math.floor(time);
 }
 
-function resetPlayer() {
-    player.x = 50;
-    player.y = 400;
-    player.velocityY = 0;
-    energy = Math.max(35, energy - 15);
-    updateHUD();
-}
+// DRAW BACKGROUND
+function drawBackground() {
 
-function completeLevel() {
+    const gradient = ctx.createLinearGradient(
+        0, 0, 0, canvas.height
+    );
 
-    running = false;
+    gradient.addColorStop(0, "#07152f");
+    gradient.addColorStop(1, "#101c40");
 
-    if (level === 1) {
-
-        message.textContent = "LEVEL 1 COMPLETED! Start Level 2.";
-
-        document.getElementById("startBtn").textContent =
-            "START LEVEL 2";
-
-        level = 1;
-
-    } else {
-
-        message.textContent =
-            "CONGRATULATIONS! YOU COMPLETED DASH REACTOR!";
-
-        gameOver = true;
-
-        document.getElementById("startBtn").textContent =
-            "PLAY AGAIN";
-    }
-}
-
-function draw() {
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = "#0b1930";
+    ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 900, 500);
 
-    // Platforms
-    platforms.forEach(p => {
+    // STARS
+    ctx.fillStyle = "#b5eaff";
 
-        ctx.fillStyle = "#42617f";
-        ctx.fillRect(p.x, p.y, p.w, p.h);
+    for (const star of stars) {
 
-        ctx.fillStyle = "#00eaff";
-        ctx.fillRect(p.x, p.y, p.w, 4);
+        ctx.globalAlpha =
+            0.4 + Math.sin(Date.now() / 500 + star.x) * 0.3;
 
-    });
+        ctx.fillRect(
+            star.x,
+            star.y,
+            star.size,
+            star.size
+        );
+    }
 
-    // Energy cells
-    cells.forEach(c => {
+    ctx.globalAlpha = 1;
 
-        ctx.fillStyle = "#65ffb8";
-        ctx.shadowColor = "#65ffb8";
-        ctx.shadowBlur = 15;
+    // FLOOR GLOW LINES
+    ctx.strokeStyle = "#164c7d";
+    ctx.lineWidth = 1;
 
+    for (let x = 0; x < 900; x += 50) {
         ctx.beginPath();
-        ctx.arc(c.x, c.y, 10, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.moveTo(x, 465);
+        ctx.lineTo(x, 500);
+        ctx.stroke();
+    }
+}
+
+// DRAW ROBOT
+function drawRobot() {
+
+    ctx.save();
+
+    ctx.shadowColor = "#00eaff";
+    ctx.shadowBlur = 20;
+
+    // BODY
+    ctx.fillStyle = "#00bce8";
+
+    ctx.fillRect(
+        player.x + 3,
+        player.y + 13,
+        24,
+        24
+    );
+
+    // HEAD
+    ctx.fillStyle = "#d9faff";
+
+    ctx.fillRect(
+        player.x + 2,
+        player.y,
+        26,
+        17
+    );
+
+    // EYES
+    ctx.fillStyle = "#006cff";
+
+    ctx.fillRect(
+        player.x + 7,
+        player.y + 5,
+        5,
+        5
+    );
+
+    ctx.fillRect(
+        player.x + 19,
+        player.y + 5,
+        5,
+        5
+    );
+
+    // LEGS
+    ctx.fillStyle = "#00eaff";
+
+    ctx.fillRect(
+        player.x + 5,
+        player.y + 36,
+        7,
+        5
+    );
+
+    ctx.fillRect(
+        player.x + 19,
+        player.y + 36,
+        7,
+        5
+    );
+
+    // ANTENNA
+    ctx.strokeStyle = "#00eaff";
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.moveTo(player.x + 15, player.y);
+    ctx.lineTo(player.x + 15, player.y - 7);
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// DRAW GAME
+function draw() {
+
+    drawBackground();
+
+    // PLATFORMS
+    for (const platform of platforms) {
+
+        ctx.fillStyle = "#174d83";
+        ctx.shadowColor = "#00eaff";
+        ctx.shadowBlur = 10;
+
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.width,
+            platform.height
+        );
 
         ctx.shadowBlur = 0;
 
-    });
+        ctx.fillStyle = "#00eaff";
+        ctx.fillRect(
+            platform.x,
+            platform.y,
+            platform.width,
+            3
+        );
+    }
 
-    // Hazards
-    hazards.forEach(h => {
+    // ENERGY CRYSTALS
+    for (const cell of cells) {
 
-        ctx.fillStyle = "#ff477e";
-        ctx.fillRect(h.x, h.y, h.w, h.h);
+        if (!cell.collected) {
 
-    });
+            ctx.save();
 
-    // Switches
-    switches.forEach(s => {
+            ctx.shadowColor = "#ffcc33";
+            ctx.shadowBlur = 20;
 
-        ctx.fillStyle = s.active ? "#65ffb8" : "#ffca55";
-        ctx.fillRect(s.x, s.y, 25, 30);
+            ctx.fillStyle = "#ffcc33";
 
-    });
+            ctx.translate(
+                cell.x + 10,
+                cell.y + 10
+            );
 
-    // Exit
-    ctx.strokeStyle = "#a58bff";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(exit.x, exit.y, exit.w, exit.h);
+            ctx.rotate(Date.now() / 600);
 
-    // Player
-    ctx.fillStyle = "#00eaff";
-    ctx.shadowColor = "#00eaff";
-    ctx.shadowBlur = 15;
+            ctx.fillRect(-7, -7, 14, 14);
+
+            ctx.restore();
+        }
+    }
+
+    // LASERS
+    for (const hazard of hazards) {
+
+        ctx.save();
+
+        ctx.shadowColor = "#ff1744";
+        ctx.shadowBlur = 18;
+
+        ctx.fillStyle = "#ff1744";
+
+        ctx.fillRect(
+            hazard.x,
+            hazard.y,
+            hazard.width,
+            hazard.height
+        );
+
+        ctx.restore();
+    }
+
+    // SWITCHES
+    for (const sw of switches) {
+
+        ctx.save();
+
+        ctx.shadowColor =
+            sw.active ? "#35ff80" : "#ff9933";
+
+        ctx.shadowBlur = 15;
+
+        ctx.fillStyle =
+            sw.active ? "#35ff80" : "#ff9933";
+
+        ctx.fillRect(sw.x, sw.y, 30, 30);
+
+        ctx.restore();
+    }
+
+    // REACTOR EXIT
+    const doorOpen =
+        level === 1 ||
+        switches.every(sw => sw.active);
+
+    ctx.save();
+
+    ctx.shadowColor = doorOpen ? "#35ff80" : "#ff3355";
+    ctx.shadowBlur = 25;
+
+    ctx.fillStyle = doorOpen ? "#35ff80" : "#ff3355";
 
     ctx.fillRect(
-        player.x,
-        player.y,
-        player.width,
-        player.height
+        exit.x,
+        exit.y,
+        exit.width,
+        exit.height
     );
 
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#07152f";
 
+    ctx.fillRect(
+        exit.x + 10,
+        exit.y + 10,
+        25,
+        40
+    );
+
+    ctx.restore();
+
+    // ROBOT
+    drawRobot();
+
+    // LEVEL AND LIVES
     ctx.fillStyle = "white";
-    ctx.fillRect(player.x + 6, player.y + 8, 5, 5);
-    ctx.fillRect(player.x + 19, player.y + 8, 5, 5);
+    ctx.font = "bold 20px Arial";
 
-    ctx.fillStyle = "white";
-    ctx.font = "16px Arial";
+    ctx.fillText("LEVEL " + level, 25, 35);
+    ctx.fillText("DIFFICULTY: HARD", 25, 65);
+    ctx.fillText("LIVES: " + lives, 25, 95);
 
-    ctx.fillText("LEVEL " + level, 20, 30);
-    ctx.fillText("DASH REACTOR", 380, 30);
-}
+    if (level === 2) {
 
-function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
-}
+        const activeCount =
+            switches.filter(sw => sw.active).length;
 
-function startGame() {
+        ctx.fillText(
+            "SWITCHES: " + activeCount + "/2",
+            25,
+            125
+        );
+    }
 
+    // WIN SCREEN
+    if (gameWon) {
+
+        drawOverlay();
+
+        ctx.fillStyle = "#35ff80";
+        ctx.font = "bold 48px Arial";
+        ctx.fillText("YOU WIN!", 350, 230);
+
+        ctx.fillStyle = "white";
+        ctx.font = "23px Arial";
+        ctx.fillText(
+            "REACTOR SUCCESSFULLY ACTIVATED!",
+            230,
+            280
+        );
+
+        ctx.fillText(
+            "FINAL SCORE: " + score,
+            345,
+            325
+        );
+    }
+
+    // GAME OVER SCREEN
     if (gameOver) {
-        score = 0;
-        time = 0;
-        gameOver = false;
-        loadLevel(1);
-    } else if (level === 1 && message.textContent.includes("LEVEL 1 COMPLETED")) {
-        loadLevel(2);
+
+        drawOverlay();
+
+        ctx.fillStyle = "#ff3355";
+        ctx.font = "bold 48px Arial";
+        ctx.fillText("GAME OVER", 320, 230);
+
+        ctx.fillStyle = "white";
+        ctx.font = "22px Arial";
+        ctx.fillText(
+            "Press R to try again",
+            345,
+            285
+        );
     }
 
-    running = true;
-    message.textContent = "Collect energy cells and reach the exit!";
+    requestAnimationFrame(draw);
 }
 
+function drawOverlay() {
+
+    ctx.fillStyle = "rgba(0,0,0,0.82)";
+    ctx.fillRect(0, 0, 900, 500);
+}
+
+// KEYBOARD CONTROLS
+document.addEventListener("keydown", function(event) {
+
+    const key = event.key.toLowerCase();
+
+    if (
+        ["arrowleft", "arrowright", "arrowup", "arrowdown", " "]
+        .includes(key)
+    ) {
+        event.preventDefault();
+    }
+
+    if (keys[key]) return;
+
+    keys[key] = true;
+
+    if (!gameRunning) {
+
+        if (key === "r") {
+            restartGame();
+        }
+
+        return;
+    }
+
+    // JUMP
+    if (
+        key === "arrowup" &&
+        !player.jumping
+    ) {
+
+        player.velocityY = jumpPower;
+        player.jumping = true;
+    }
+
+    // DASH
+    if (
+        key === "shift" &&
+        energy >= dashCost &&
+        player.dashCooldown <= 0
+    ) {
+
+        player.x += player.facing * 110;
+
+        player.x = Math.max(
+            0,
+            Math.min(
+                canvas.width - player.width,
+                player.x
+            )
+        );
+
+        energy -= dashCost;
+        player.dashCooldown = 20;
+    }
+});
+
+document.addEventListener("keyup", function(event) {
+
+    keys[event.key.toLowerCase()] = false;
+});
+
+// START GAME
+startBtn.addEventListener("click", function() {
+
+    if (!gameRunning) {
+        if (gameWon || gameOver) {
+            restartGame();
+        } else {
+            gameRunning = true;
+            message.textContent =
+                "Game started! Collect crystals and reach the exit!";
+        }
+    }
+});
+
+// RESTART GAME
 function restartGame() {
-    running = false;
-    gameOver = false;
+
     score = 0;
-    time = 0;
+    lives = 3;
+
     loadLevel(1);
-    message.textContent = "Game restarted!";
+
+    scoreDisplay.textContent = score;
+    energyDisplay.textContent = energy;
+    timerDisplay.textContent = 0;
 }
 
-document.addEventListener("keydown", e => {
+// RESTART BUTTON
+restartBtn.addEventListener("click", restartGame);
 
-    keys[e.key] = true;
-    keys[e.key.toLowerCase()] = true;
-
-    if (e.code === "Space" || e.key === "ArrowUp") {
-        jump();
-    }
-
-    if (e.key === "Shift") {
-        dash();
-    }
-
-    if (e.key.toLowerCase() === "r") {
-        restartGame();
-    }
-
-});
-
-document.addEventListener("keyup", e => {
-    keys[e.key] = false;
-    keys[e.key.toLowerCase()] = false;
-});
-
-document.getElementById("startBtn").onclick = startGame;
-document.getElementById("restartBtn").onclick = restartGame;
-
-setInterval(() => {
-    if (running) {
-        time++;
-        updateHUD();
-    }
-}, 1000);
-
+// INITIALIZE
 loadLevel(1);
-gameLoop();
+
+gameRunning = false;
+
+message.textContent =
+    "Press START GAME to begin your mission!";
+
+draw();
+
+setInterval(update, 1000 / 60);
